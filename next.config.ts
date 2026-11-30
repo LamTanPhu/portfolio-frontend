@@ -170,8 +170,14 @@ const nextConfig: NextConfig = {
   /**
    * Custom webpack configuration with JavaScript obfuscation.
    * Obfuscation is applied only to client-side bundles in production builds.
-   * This configuration balances strong reverse-engineering protection with acceptable
-   * performance and bundle size for a personal portfolio.
+   * Every technique below stays enabled (it is a demonstration of what the
+   * obfuscator can do), but the THRESHOLDS are kept low: they are the share of
+   * code each technique touches (0.0 = none, 1.0 = all), and the cost is paid by
+   * every visitor in download and parse time. Measured on this app's client JS:
+   *   no obfuscation            1.3 MB raw /  432 KB gzip
+   *   previous thresholds       8.2 MB raw / 3014 KB gzip  (6x raw)
+   *   current thresholds        4.3 MB raw / 1579 KB gzip  (3x raw)
+   * The repository is public, so this is a demonstration, not protection.
    */
   webpack: (config, { isServer, dev }) => {
     // Apply obfuscation only to client-side production bundles
@@ -188,16 +194,16 @@ const nextConfig: NextConfig = {
 
           // Moderate protection features - good balance between security and speed
           controlFlowFlattening: true,
-          controlFlowFlatteningThreshold: 0.5, // 0.0 = off, 1.0 = max (higher = slower + bigger)
+          controlFlowFlatteningThreshold: 0.1, // 0.0 = off, 1.0 = max (higher = slower + bigger)
           deadCodeInjection: true,
-          deadCodeInjectionThreshold: 0.3,
+          deadCodeInjectionThreshold: 0.05,
           stringArray: true,
           stringArrayEncoding: ["rc4"],
-          stringArrayThreshold: 0.6,
+          stringArrayThreshold: 0.3,
 
           // Additional low-impact hardening options
           splitStrings: true,
-          splitStringsChunkLength: 5,           // Split long strings into smaller chunks
+          splitStringsChunkLength: 16,          // Longer chunks = fewer pieces = smaller output
           numbersToExpressions: true,           // Convert numbers into expressions (e.g. 100 → 0x64)
           simplify: true,                       // Apply code simplifications before obfuscation
           transformObjectKeys: true,            // Obfuscate object property keys
