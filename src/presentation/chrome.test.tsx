@@ -135,6 +135,30 @@ describe('trackers', () => {
         await waitFor(() => expect(routes).toEqual(['/blog', '/projects']))
     })
 
+    it('PageViewTracker never records admin screens (the owner working is not visitor traffic)', async () => {
+        const routes: string[] = []
+        server.use(http.post(`${API_URL}/analytics/page-view`, async ({ request }) => { routes.push(((await request.json()) as { route: string }).route); return HttpResponse.json({}, { status: 201 }) }))
+
+        for (const path of ['/admin', '/admin/login', '/admin/blog/some-post/edit']) {
+            nav.pathname = path
+            render(<PageViewTracker />)
+        }
+        nav.pathname = '/about'
+        render(<PageViewTracker />)
+
+        await waitFor(() => expect(routes).toEqual(['/about']))
+    })
+
+    it('PageViewTracker still records a public route that merely starts with "admin"-like text', async () => {
+        const routes: string[] = []
+        server.use(http.post(`${API_URL}/analytics/page-view`, async ({ request }) => { routes.push(((await request.json()) as { route: string }).route); return HttpResponse.json({}, { status: 201 }) }))
+        nav.pathname = '/administrator'
+
+        render(<PageViewTracker />)
+
+        await waitFor(() => expect(routes).toEqual(['/administrator']))
+    })
+
     it('ProjectViewTracker records one view per project id', async () => {
         const ids: string[] = []
         server.use(http.post(`${API_URL}/analytics/project-view/:id`, ({ params }) => { ids.push(String(params.id)); return HttpResponse.json({}, { status: 201 }) }))
