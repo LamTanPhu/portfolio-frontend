@@ -9,17 +9,22 @@ import { AMBIENT_TRACK_URLS } from '@/lib/constants'
 // widget, which only ever displays metadata and never sends visitors any
 // audio.
 //
-// Starts autoplaying muted on load (browsers always allow autoplay when
-// muted — no gesture required), shuffled across AMBIENT_TRACK_URLS, then
-// unmutes at 40% the moment the visitor does anything at all on the page —
-// any click or keypress, not specifically the mute button. That first-
-// interaction unlock exists because browsers block audible autoplay
-// outright, with or without a "muted by default" preference — there's no
-// way to skip it, only to make it fire on the first interaction anywhere
-// rather than requiring the visitor to find and click the speaker icon
-// specifically. Loops endlessly: when a track ends, the next shuffled track
-// plays automatically; when the shuffle queue empties, it reshuffles and
-// keeps going, forever, until the visitor pauses.
+// Lazy by design: NO audio file is requested until the visitor interacts with
+// the page. The <audio> element has no src (and preload="none") on load, so a
+// visitor who just looks and leaves downloads nothing — the tracks are 3-6 MB
+// each, which used to be fetched on every first page load.
+//
+// The first click, tap or keypress anywhere on the page (not specifically the
+// mute button) activates the player: the src is attached and playback starts,
+// shuffled across AMBIENT_TRACK_URLS, at 40% volume. That first-interaction
+// unlock also exists because browsers block audible autoplay outright, with
+// or without a "muted by default" preference — there's no way to skip it,
+// only to make it fire on the first interaction anywhere rather than
+// requiring the visitor to find and click the speaker icon specifically.
+// Pressing play or picking a track in the control also activates it.
+// Loops endlessly: when a track ends, the next shuffled track plays
+// automatically; when the shuffle queue empties, it reshuffles and keeps
+// going, forever, until the visitor pauses.
 //
 // Lives in app/layout.tsx (the one layout that never remounts between
 // client-side navigations — see loading.tsx's own comment on why every page
@@ -100,6 +105,11 @@ export function AmbientAudioProvider({ children }: { children: ReactNode }) {
   const [volume, setVolumeState]        = useState(DEFAULT_VOLUME)
   const [isMuted, setIsMuted]           = useState(false)
 
+  // False until the first visitor interaction. While false the <audio> element
+  // has no src, so nothing is downloaded (see the header comment).
+  const [activated, setActivated]       = useState(false)
+  const isPlayingRef                    = useRef(true)
+
   // Client-only: pick the real starting track and restore the visitor's
   // remembered volume/mute preference. Deliberately after mount, not in a
   // useState lazy initializer — reading localStorage or calling
@@ -131,35 +141,45 @@ export function AmbientAudioProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(MUTED_STORAGE_KEY, String(isMuted))
   }, [isMuted])
 
+  useEffect(() => {
+    isPlayingRef.current = isPlaying
+  }, [isPlaying])
+
   // Keeps the element's actual play/pause state in sync with isPlaying —
   // covers both the transport button and advancing to a new track (changing
   // src resets playback, so it needs re-starting whenever isPlaying).
+  // Does nothing until activated: before that the element has no src.
   useEffect(() => {
-    if (!audioRef.current) return
+    if (!audioRef.current || !activated) return
     if (isPlaying) {
       audioRef.current.play().catch(() => {})
     } else {
       audioRef.current.pause()
     }
-  }, [isPlaying, currentIndex])
+  }, [isPlaying, currentIndex, activated])
 
-  // The initial autoplay attempt above runs unmuted (isMuted defaults to
-  // false) with no user gesture yet, so browsers reject it — caught above,
-  // silently. This retries .play() on the visitor's first click or keypress
-  // anywhere on the page, which does count as a gesture, so it succeeds
-  // then. Runs once; removes itself after firing.
+  // Audible playback needs a user gesture, and this is also what activates the
+  // lazy player. On the visitor's first pointer or key event anywhere on the
+  // page it attaches the src (setActivated); the effect above then starts
+  // playback. It also retries .play() itself on the later events of the same
+  // gesture (pointerup/keydown) once the src exists, because some browsers do
+  // not count a mouse pointerdown as an activating gesture. Listeners remove
+  // themselves after the first successful play, or immediately if the visitor
+  // has already paused.
   useEffect(() => {
+    const events = ['pointerdown', 'pointerup', 'keydown'] as const
+    function cleanup() {
+      events.forEach((e) => window.removeEventListener(e, unlock))
+    }
     function unlock() {
-      audioRef.current?.play().catch(() => {})
-      window.removeEventListener('pointerdown', unlock)
-      window.removeEventListener('keydown', unlock)
+      setActivated(true)
+      const el = audioRef.current
+      if (!el || !isPlayingRef.current) return cleanup()
+      if (!el.getAttribute('src')) return // not attached yet — a later event retries
+      el.play().then(cleanup).catch(() => {})
     }
-    window.addEventListener('pointerdown', unlock)
-    window.addEventListener('keydown', unlock)
-    return () => {
-      window.removeEventListener('pointerdown', unlock)
-      window.removeEventListener('keydown', unlock)
-    }
+    events.forEach((e) => window.addEventListener(e, unlock))
+    return cleanup
   }, [])
 
   function advanceToNextTrack() {
@@ -171,10 +191,12 @@ export function AmbientAudioProvider({ children }: { children: ReactNode }) {
   }
 
   function togglePlayPause() {
+    setActivated(true)
     setIsPlaying((p) => !p)
   }
 
   function selectTrack(index: number) {
+    setActivated(true)
     setCurrentIndex(index)
     setIsPlaying(true)
   }
@@ -199,9 +221,9 @@ export function AmbientAudioProvider({ children }: { children: ReactNode }) {
     >
       <audio
         ref={audioRef}
-        src={TRACKS[currentIndex]?.url}
+        src={activated ? TRACKS[currentIndex]?.url : undefined}
+        preload="none"
         onEnded={advanceToNextTrack}
-        autoPlay
         muted
         playsInline
       />

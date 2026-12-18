@@ -12,6 +12,7 @@ import { ActiveFilterTab } from '../molecules/ActiveFilterTab'
 import { BlogSidebar } from '../organisms/BlogSidebar'
 import { SearchInput } from '../atoms/SearchInput'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
+import { searchPostsLocally } from '../hooks/searchPostsLocally'
 import { SearchBlogsQuery } from '@/src/application/use-cases/queries/blog/SearchBlogsQuery'
 import type { BlogSummaryDTO } from '@/src/application/dtos/blog/BlogSummaryDTO'
 
@@ -83,25 +84,29 @@ export function BlogPage({ posts }: Props) {
     // filter below, which only ever filters the already-fetched `allPosts`.
     // Debounced so we're not firing a request per keystroke (the endpoint is
     // also throttled server-side at 60 req/min).
+    //
+    // If the request fails (backend off or asleep), the search is answered
+    // locally from the posts this page already has (searchPostsLocally) and a
+    // small notice says so — the site keeps working without the backend.
     const [searchQuery, setSearchQuery]   = useState('')
     const debouncedQuery                  = useDebouncedValue(searchQuery, 300)
     const isSearching                     = debouncedQuery.trim().length > 0
     const [searchResults, setSearchResults] = useState<Post[]>([])
     const [searchLoading, setSearchLoading] = useState(false)
-    const [searchError,   setSearchError]   = useState<string | null>(null)
+    const [searchOffline, setSearchOffline] = useState(false)
 
     useEffect(() => {
         const trimmed = debouncedQuery.trim()
         if (trimmed.length === 0) {
             // Nothing to do — sourcePosts below only reads searchResults/
-            // searchError while isSearching is true, so stale values here
+            // searchOffline while isSearching is true, so stale values here
             // are simply never rendered until the next real search.
             return
         }
 
         let cancelled = false
         setSearchLoading(true)
-        setSearchError(null)
+        setSearchOffline(false)
 
         SearchBlogsQuery.create().execute(trimmed)
             .then((dtos) => {
@@ -110,14 +115,17 @@ export function BlogPage({ posts }: Props) {
             })
             .catch(() => {
                 if (cancelled) return
-                setSearchError('Search failed — check the backend is reachable.')
-                setSearchResults([])
+                setSearchOffline(true)
+                setSearchResults(searchPostsLocally(posts, trimmed).map(toPost))
             })
             .finally(() => {
                 if (!cancelled) setSearchLoading(false)
             })
 
         return () => { cancelled = true }
+    // `posts` is deliberately not a dependency: it only matters at the moment a
+    // request fails, and a new array identity per render must not re-run the search.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [debouncedQuery])
 
     function handleTagToggle(tag: string) {
@@ -189,13 +197,18 @@ export function BlogPage({ posts }: Props) {
                 </span>
             </div>
 
+            {/* Offline-search notice */}
+            {isSearching && searchOffline && !searchLoading && (
+                <div className="px-4 py-1.5 border-b border-(--border-subtle) shrink-0">
+                    <span className="font-mono text-[11px] text-(--text-muted)">
+                    {'// offline: searching titles, excerpts & tags only'}
+                    </span>
+                </div>
+            )}
+
             {/* Post cards */}
             <div className="flex flex-col lg:overflow-y-auto flex-1">
-                {isSearching && searchError ? (
-                <div className="flex items-center justify-center flex-1 p-4">
-                    <p className="font-mono text-xs text-red-500 text-center">{searchError}</p>
-                </div>
-                ) : filtered.length === 0 && !(isSearching && searchLoading) ? (
+                {filtered.length === 0 && !(isSearching && searchLoading) ? (
                 <div className="flex items-center justify-center flex-1 p-4">
                     <p className="font-mono text-xs text-(--text-muted) text-center">
                     {isSearching

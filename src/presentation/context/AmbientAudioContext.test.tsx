@@ -145,6 +145,69 @@ describe('AmbientAudioProvider', () => {
         expect(play.mock.calls.length).toBe(afterFirst) // listener removed itself
     })
 
+    describe('lazy loading', () => {
+        const audioEl = () => document.querySelector('audio') as HTMLAudioElement
+
+        it('requests no audio file on load: the element has no src and preload is none', () => {
+            render(<AmbientAudioProvider><p>child</p></AmbientAudioProvider>)
+
+            expect(audioEl().hasAttribute('src')).toBe(false)
+            expect(audioEl().getAttribute('preload')).toBe('none')
+            expect(audioEl().hasAttribute('autoplay')).toBe(false)
+        })
+
+        it('attaches the src and starts playing on the first interaction', async () => {
+            render(<AmbientAudioProvider><p>child</p></AmbientAudioProvider>)
+            const play = HTMLMediaElement.prototype.play as ReturnType<typeof vi.fn>
+            play.mockClear()
+
+            await userEvent.click(document.body)
+
+            expect(audioEl().getAttribute('src')).toMatch(/\.mp3$/)
+            expect(play).toHaveBeenCalled()
+        })
+
+        it('a key press activates it as well', async () => {
+            render(<AmbientAudioProvider><p>child</p></AmbientAudioProvider>)
+
+            await userEvent.keyboard('a')
+
+            expect(audioEl().hasAttribute('src')).toBe(true)
+        })
+
+        it('picking a track activates it without any other interaction', () => {
+            const { result } = renderHook(() => useAmbientAudio(), { wrapper })
+            expect(audioEl().hasAttribute('src')).toBe(false)
+
+            act(() => result.current.selectTrack(1))
+
+            expect(audioEl().hasAttribute('src')).toBe(true)
+        })
+
+        it('pressing play/pause activates it too', () => {
+            const { result } = renderHook(() => useAmbientAudio(), { wrapper })
+
+            act(() => result.current.togglePlayPause())
+
+            expect(audioEl().hasAttribute('src')).toBe(true)
+        })
+
+        it('keeps retrying play() on later events of the gesture until one succeeds', async () => {
+            render(<AmbientAudioProvider><p>child</p></AmbientAudioProvider>)
+            const play = HTMLMediaElement.prototype.play as ReturnType<typeof vi.fn>
+            // Browser refuses the first attempts (e.g. mouse pointerdown is not an activating gesture)
+            play.mockReset()
+            play.mockRejectedValueOnce(new Error('NotAllowedError')).mockResolvedValue(undefined)
+
+            await userEvent.click(document.body)
+            const afterFirstClick = play.mock.calls.length
+            await userEvent.click(document.body)
+
+            expect(afterFirstClick).toBeGreaterThanOrEqual(2) // retried within the same click
+            expect(play.mock.calls.length).toBe(afterFirstClick) // and stopped after succeeding
+        })
+    })
+
     describe('playlist behaviour', () => {
         const audio = (container: HTMLElement) => container.querySelector('audio') as HTMLAudioElement
         const titles = (r: { current: { tracks: Array<{ title: string }> } }) => r.current.tracks.map((t) => t.title)

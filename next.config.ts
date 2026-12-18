@@ -176,7 +176,8 @@ const nextConfig: NextConfig = {
    * every visitor in download and parse time. Measured on this app's client JS:
    *   no obfuscation            1.3 MB raw /  432 KB gzip
    *   previous thresholds       8.2 MB raw / 3014 KB gzip  (6x raw)
-   *   current thresholds        4.3 MB raw / 1579 KB gzip  (3x raw)
+   *   thresholds 0.1/0.05/0.3   4.3 MB raw / 1579 KB gzip  (3x raw)
+   *   current thresholds 1e-10  see the measurement note in the commit/PR
    * The repository is public, so this is a demonstration, not protection.
    */
   webpack: (config, { isServer, dev }) => {
@@ -194,12 +195,12 @@ const nextConfig: NextConfig = {
 
           // Moderate protection features - good balance between security and speed
           controlFlowFlattening: true,
-          controlFlowFlatteningThreshold: 0.1, // 0.0 = off, 1.0 = max (higher = slower + bigger)
+          controlFlowFlatteningThreshold: 1e-10, // 0.0 = off, 1.0 = max (higher = slower + bigger). Smallest practical non-zero value: technique stays enabled, touches ~nothing
           deadCodeInjection: true,
-          deadCodeInjectionThreshold: 0.05,
+          deadCodeInjectionThreshold: 1e-10,
           stringArray: true,
           stringArrayEncoding: ["rc4"],
-          stringArrayThreshold: 0.3,
+          stringArrayThreshold: 1e-10,
 
           // Additional low-impact hardening options
           splitStrings: true,

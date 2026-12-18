@@ -1,4 +1,4 @@
-// Usage: npm run snapshot [-- <api-url>] [--allow-empty] [--out <file>]
+// Usage: npm run snapshot [-- <api-url>] [--allow-empty] [--soft] [--out <file>]
 //
 // Exports the backend's PUBLIC responses into data/api-snapshot.json, which the
 // frontend serves when the backend is unreachable (see SNAPSHOT.md).
@@ -9,6 +9,12 @@
 // All-or-nothing: if any request fails, nothing is written. It also refuses to
 // overwrite the snapshot with an empty one (an unseeded database) unless you
 // pass --allow-empty.
+//
+// --soft  (used by `npm run vercel-build`): best-effort refresh that can NEVER
+// fail the build. One short attempt per request; if the backend is off, asleep,
+// unseeded or anything else goes wrong, the committed snapshot is kept untouched
+// and the script exits 0. When the backend IS reachable, the deployment ships a
+// snapshot that matches the live content at deploy time.
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,21 +32,31 @@ const LIST_PATHS = [
 // Lists whose items each have a detail page at `${path}/${slug}`.
 const DETAIL_LISTS = ['/projects', '/blogs']
 
-const REQUEST_TIMEOUT_MS = 70_000 // a cold free-tier backend can take ~60s to wake
-const MAX_ATTEMPTS = 4
-
 const args = process.argv.slice(2)
 const allowEmpty = args.includes('--allow-empty')
+const soft = args.includes('--soft')
+
+// Manual runs wait for a cold free-tier backend (~60s to wake) and retry; a soft
+// (build-time) run must stay quick and give up after one short attempt.
+const REQUEST_TIMEOUT_MS = soft ? 15_000 : 70_000
+const MAX_ATTEMPTS = soft ? 1 : 4
 const outIndex = args.indexOf('--out')
 const outArg = outIndex !== -1 ? args[outIndex + 1] : undefined
 const positional = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--out')
 
-const apiUrl = (positional[0] || process.env.API_URL || 'http://localhost:3001/api').replace(/\/+$/, '')
+// API_URL is what the server uses (absolute). NEXT_PUBLIC_API_URL is only usable
+// when it is absolute too — on Vercel it is the relative '/api'.
+const publicApiUrl = /^https?:\/\//i.test(process.env.NEXT_PUBLIC_API_URL || '') ? process.env.NEXT_PUBLIC_API_URL : ''
+const apiUrl = (positional[0] || process.env.API_URL || publicApiUrl || 'http://localhost:3001/api').replace(/\/+$/, '')
 const outFile = resolve(
     outArg || resolve(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'api-snapshot.json'),
 )
 
 if (!/^https?:\/\//i.test(apiUrl)) {
+    if (soft) {
+        console.log(`[snapshot] skipped: no absolute API URL (got "${apiUrl}"); keeping the committed snapshot.`)
+        process.exit(0)
+    }
     console.error(`API URL must be absolute, e.g. https://my-api.onrender.com/api (got "${apiUrl}")`)
     process.exit(2)
 }
@@ -109,6 +125,11 @@ async function main() {
 }
 
 main().catch((err) => {
+    if (soft) {
+        // Best-effort by design: never break the build over a refresh.
+        console.log(`[snapshot] refresh skipped (${err.message}); keeping the committed snapshot.`)
+        process.exit(0)
+    }
     console.error(`\nSnapshot failed: ${err.message}`)
     process.exit(1)
 })

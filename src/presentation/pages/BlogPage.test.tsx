@@ -201,13 +201,37 @@ describe('BlogPage — search', () => {
         expect(screen.getByText(/"zzz"/)).toBeInTheDocument()
     })
 
-    it('shows an error message when the search request fails', async () => {
+    it('falls back to searching the loaded posts when the search request fails', async () => {
         server.use(http.get(searchUrl, () => new HttpResponse(null, { status: 500 })))
         render(<BlogPage posts={posts} />)
 
-        await userEvent.type(searchBox(), 'boom')
+        await userEvent.type(searchBox(), 'nest')
 
-        expect(await screen.findByText(/search failed/i)).toBeInTheDocument()
+        expect(await screen.findByText(/offline: searching titles/i)).toBeInTheDocument()
+        expect(card('NestJS Guards')).toBeInTheDocument()
+        expect(queryCard('React Hooks Deep Dive')).not.toBeInTheDocument()
+        expect(screen.getByText('// 1 post')).toBeInTheDocument()
+    })
+
+    it('falls back locally on a network error too, and still reports no results honestly', async () => {
+        server.use(http.get(searchUrl, () => HttpResponse.error()))
+        render(<BlogPage posts={posts} />)
+
+        await userEvent.type(searchBox(), 'zzz')
+
+        // Wait for the fallback to finish first: the empty state can flash for a frame before the request starts.
+        expect(await screen.findByText(/offline: searching titles/i)).toBeInTheDocument()
+        expect(screen.getByText(/no results for/)).toBeInTheDocument()
+    })
+
+    it('does not show the offline notice when the backend search works', async () => {
+        server.use(http.get(searchUrl, () => HttpResponse.json([blogSummaryDTO({ id: 9, title: 'Only Result' })])))
+        render(<BlogPage posts={posts} />)
+
+        await userEvent.type(searchBox(), 'x')
+
+        expect(await screen.findByText('// 1 post')).toBeInTheDocument()
+        expect(screen.queryByText(/offline: searching titles/i)).not.toBeInTheDocument()
     })
 
     it('does not call the backend for a whitespace-only query', async () => {

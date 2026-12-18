@@ -22,6 +22,29 @@ The file shipped in the repo is an empty placeholder (every list is `[]`). Until
 you run the command above, a backend outage renders empty sections instead of
 failing. Run it once after seeding, before the first deploy.
 
+## Vercel with a backend that is often off
+
+Vercel runs `npm run vercel-build` (instead of `build`) when it exists:
+`node scripts/snapshot.mjs --soft && next build --webpack`.
+
+- Backend reachable at build time → the snapshot is refreshed first, so that
+  deployment ships a snapshot matching the live content.
+- Backend off / asleep / unseeded → the refresh is skipped silently (exit 0) and the
+  committed snapshot is used. The build never fails because of it.
+- Set `API_URL` (absolute, server-side) in the Vercel project; the script reads it.
+  Optionally set `SNAPSHOT_FALLBACK_TIMEOUT_MS=3000` so a dead backend costs 3 s,
+  not 8 s, per request while building.
+
+Pages are static/ISR, so with the backend off visitors still get every page that
+existed at deploy time. After you publish content while the backend is ON, redeploy
+(or trigger a Vercel deploy hook) so the snapshot picks it up — otherwise, once the
+backend goes off, the next 60 s revalidation serves the older snapshot.
+Blog search keeps working offline in a reduced form: if the backend search fails, the
+page filters the posts it already has (title, excerpt, tags; accent-insensitive) and
+shows a small "offline" notice. Ambient music is lazy: no audio file is requested until
+the visitor's first click/keypress, so the 3-6 MB tracks never download for bounces.
+What can never work offline: the contact form, the snake captcha, and admin.
+
 ## What falls back, and what never does
 
 | Situation | Result |
