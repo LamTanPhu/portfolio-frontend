@@ -1,45 +1,117 @@
-# Portfolio Frontend — single-service stack (Next.js, `next start`).
-# Usage:   docker compose --env-file .env.docker up -d --build
-# Needs:   .env.docker  (copy from .env.docker.example)
+# Portfolio Frontend — the one and only compose file (Compose picks compose.yaml
+# first; having a second docker-compose.yml next to it caused a real mix-up, and CI
+# now fails if both exist).
 #
-# `--env-file` matters: NEXT_PUBLIC_* are BUILD args, so compose must read them
-# for interpolation (a plain `env_file:` only feeds the running container).
-
+# Runs the frontend as a hardened, resource-capped container.
+#
+#   copy .env.docker.example .env.docker      (then edit it)
+#   docker compose --env-file .env.docker up -d --build
+#
+# `--env-file` matters: NEXT_PUBLIC_* are BUILD args, so compose must read them for
+# interpolation (a plain `env_file:` would only feed the running container).
+#
+# With HTTPS + compression via the bundled Caddy proxy (recommended for a server):
+#   set NEXT_COMPRESS=false and SITE_ADDRESS=your.domain in .env.docker, then
+#   docker compose --env-file .env.docker --profile proxy up -d --build
+#
+# The API at NEXT_PUBLIC_API_URL must be reachable while the image BUILDS
+# (pages prerender against it) and, from your visitors' browsers, afterwards.
 name: portfolio-frontend
 
 services:
   web:
+    image: portfolio-frontend
     build:
       context: .
-      target: runtime
-      # Linux-only, only if your API is on THIS machine at localhost:3001:
-      # the build prerenders against the API, and `localhost` inside a build is the build container.
-      # network: host
       args:
-        NODE_VERSION: ${NODE_VERSION:-26}
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}
-        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?set NEXT_PUBLIC_API_URL in .env.docker}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
         NEXT_PUBLIC_RESUME_URL: ${NEXT_PUBLIC_RESUME_URL:-}
         NEXT_PUBLIC_AMBIENT_TRACK_1_URL: ${NEXT_PUBLIC_AMBIENT_TRACK_1_URL:-}
         NEXT_PUBLIC_AMBIENT_TRACK_2_URL: ${NEXT_PUBLIC_AMBIENT_TRACK_2_URL:-}
         NEXT_PUBLIC_AMBIENT_TRACK_3_URL: ${NEXT_PUBLIC_AMBIENT_TRACK_3_URL:-}
-        BUILD_WITH_MOCK_API: ${BUILD_WITH_MOCK_API:-false}
-    image: portfolio-web:local
-    restart: unless-stopped
-    init: true                          # proper signal handling / zombie reaping
-    # Host bind: loopback by default. Set WEB_BIND=0.0.0.0 in .env.docker (or your shell) to expose on LAN.
+        NEXT_COMPRESS: ${NEXT_COMPRESS:-true}
+      # Linux-only, only if your API runs on THIS machine at localhost:3001: the build
+      # prerenders against the API, and `localhost` inside a build is the build container.
+      # Uncomment this (and use http://localhost:3001/api as NEXT_PUBLIC_API_URL):
+      # network: host
+      # Lets the build reach an API running on this machine as host.docker.internal
+      # (Docker Desktop provides this name; this line makes Linux hosts do the same).
+      extra_hosts:
+        - "host.docker.internal:host-gateway"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    # ── Security ────────────────────────────────────────────────────────────
+    init: true                          # proper PID 1: signal forwarding, zombie reaping
+    read_only: true                     # the image's filesystem cannot be modified
+    cap_drop: [ALL]                     # a Node web server needs no Linux capabilities
+    security_opt:
+      - no-new-privileges:true
+    # Only these paths are writable, all in RAM and gone on restart. Next writes
+    # regenerated (ISR) pages to exactly the two .next paths and nowhere else.
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+      - /app/.next/cache:rw,noexec,nosuid,uid=1001,gid=1001,size=32m
+      - /app/.next/server/route-cache:rw,noexec,nosuid,uid=1001,gid=1001,size=32m
+
+    # ── Resources (measured: ~100 MB idle, ~165 MB under 40 concurrent connections) ──
+    mem_limit: 256m
+    memswap_limit: 256m                 # same as mem_limit = no swap
+    cpus: 1.0
+    pids_limit: 128
+
+    # ── Operations ──────────────────────────────────────────────────────────
+    # Linux-only alternative for a backend running on THIS machine at localhost:3001:
+    # the baked-in API URL `localhost:3001` must also resolve from inside the container
+    # (server-side rendering / ISR calls the API). Host networking does that — replace
+    # the `ports:` block below with:
+    # network_mode: host
+    #
+    # Bound to this machine only by default; the proxy (or you) exposes it. Set
+    # WEB_BIND=0.0.0.0 to publish the port directly.
     ports:
       - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"
-    # Linux-only alternative for a backend running on THIS machine at localhost:3001:
-    # the baked-in API URL `localhost:3001` must also resolve from inside the
-    # container (server-side rendering / ISR calls the API). Host networking does that.
-    # Replace the `ports:` block above with:
-    # network_mode: host
-    # Hardening
-    # No `read_only: true` (unlike the backend): ISR rewrites prerendered pages
-    # under .next/ at runtime, so that directory must stay writable.
+    restart: unless-stopped
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Optional: automatic HTTPS (Let's Encrypt), HTTP/2 + HTTP/3, zstd/gzip compression.
+  caddy:
+    profiles: ["proxy"]
+    image: caddy:2-alpine
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data                # certificates — keep this, or you re-issue every restart
+      - caddy_config:/config
     cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    mem_limit: 768m
-    pids_limit: 200
+    cap_add: [NET_BIND_SERVICE]         # the one capability needed to listen on 80/443
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 128
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,4 +1,4 @@
-# Reverse proxy for the `proxy` profile in docker-compose.yml.
+# Reverse proxy for the `proxy` profile in compose.yaml.
 # SITE_ADDRESS is a domain (https://, certificates are automatic) or "localhost".
 {$SITE_ADDRESS:localhost} {
 	# Compress here instead of in Node (build with NEXT_COMPRESS=false).

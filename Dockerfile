@@ -85,7 +85,7 @@ RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs nextjs \
 
 # Next writes regenerated (ISR) pages to .next/cache and .next/server/route-cache and
 # nowhere else, so these are the only paths that need to be writable. Everything
-# else can be mounted read-only (see docker-compose.yml).
+# else can be mounted read-only (see compose.yaml).
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static

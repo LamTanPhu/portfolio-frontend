@@ -21,8 +21,16 @@ updates:
     cooldown:
       default-days: 7
 
-  # Base images in the Dockerfile (node) and docker-compose.yml (caddy).
+  # Base images in the Dockerfile (node).
   - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+
+  # Images in compose.yaml (caddy).
+  - package-ecosystem: "docker-compose"
     directory: "/"
     schedule:
       interval: "weekly"
