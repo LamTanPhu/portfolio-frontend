@@ -4,21 +4,35 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
+    # One PR per week for all minor/patch bumps instead of up to 10 separate
+    # ones; major bumps stay individual so they get a real look.
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
 
   # Base images in the Dockerfile (node) and docker-compose.yml (caddy).
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
 
   # Base images in jenkins/Dockerfile (Jenkins LTS and the Node copy-source).
   - package-ecosystem: "docker"
     directory: "/jenkins"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
