@@ -15,15 +15,16 @@ import { ApiJobAdminRepository } from '../../../../infrastructure/repositories/A
 export class GetJobsQuery {
     constructor(private readonly repo: IJobReadRepository) {}
 
-    static createForAdmin(): GetJobsQuery {
+    static createForAdmin(accessToken: string): GetJobsQuery {
         const client = new HttpApiClient()
-        const repo   = new ApiJobAdminRepository(client)
+        const repo   = new ApiJobAdminRepository(client, accessToken)
         return new GetJobsQuery(repo)
     }
 
     async execute(): Promise<JobDTO[]> {
         const jobs = await this.repo.findAll()
         return jobs.map((j) => ({
+            isPublic: j.isPublic,
             id:          j.id,
             companyName: j.companyName,
             role:        j.role,

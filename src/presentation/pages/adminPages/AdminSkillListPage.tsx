@@ -31,10 +31,11 @@ export function AdminSkillListPage() {
     const [pendingDelete, setPendingDelete] = useState<SkillDTO | null>(null)
 
     useEffect(() => {
+        if (!accessToken) return
         let ignore = false
         void (async () => {
             try {
-                const result = await GetPublishedSkillsQuery.createForAdmin().execute()
+                const result = await GetPublishedSkillsQuery.createForAdmin(accessToken).execute()
                 if (!ignore) setSkills(result)
             } catch {
                 if (!ignore) toast.show('Failed to load skills.', 'error')
@@ -42,7 +43,7 @@ export function AdminSkillListPage() {
         })()
         return () => { ignore = true }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
+    }, [accessToken])
 
     async function confirmDelete() {
         if (!accessToken || !pendingDelete) return
@@ -76,14 +77,14 @@ export function AdminSkillListPage() {
             {skills === null ? (
                 <LoadingLine />
             ) : skills.length === 0 ? (
-                <EmptyState icon={<Tags size={28} />} message="no public skills yet." />
+                <EmptyState icon={<Tags size={28} />} message="no skills yet." />
             ) : (
                 <div className="flex flex-col divide-y divide-(--border-muted) border border-(--border-muted)">
                     {skills.map((skill) => (
                         <AdminListRow
                             key={skill.id}
                             leading={<Badge label={skill.category} />}
-                            title={skill.name}
+                            title={skill.isPublic === false ? `${skill.name} (hidden)` : skill.name}
                             actions={
                                 <AdminRowActions
                                     editHref={`/admin/skills/${skill.id}/edit`}

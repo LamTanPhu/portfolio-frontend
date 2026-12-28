@@ -100,7 +100,7 @@ const resources = [
         name: 'skill', base: '/skills', dto: () => skillDTO({ id: 7, name: 'Rust' }), label: 'Rust',
         pick: (r: { name: string }) => r.name,
         publicList: () => loadSkills(), publicPath: '/about/skills',
-        adminList: () => GetPublishedSkillsQuery.createForAdmin().execute(),
+        adminList: () => GetPublishedSkillsQuery.createForAdmin(TOKEN).execute(),
         create: (b: unknown) => CreateSkillCommand.create().execute(b as never, TOKEN),
         update: (id: number, b: unknown) => UpdateSkillCommand.create().execute(id, b as never, TOKEN),
         remove: (id: number) => DeleteSkillCommand.create().execute(id, TOKEN),
@@ -109,7 +109,7 @@ const resources = [
         name: 'job', base: '/jobs', dto: () => jobDTO({ id: 7, companyName: 'Initech' }), label: 'Initech',
         pick: (r: { companyName: string }) => r.companyName,
         publicList: () => loadJobs(), publicPath: '/about/jobs',
-        adminList: () => GetJobsQuery.createForAdmin().execute(),
+        adminList: () => GetJobsQuery.createForAdmin(TOKEN).execute(),
         create: (b: unknown) => CreateJobCommand.create().execute(b as never, TOKEN),
         update: (id: number, b: unknown) => UpdateJobCommand.create().execute(id, b as never, TOKEN),
         remove: (id: number) => DeleteJobCommand.create().execute(id, TOKEN),
@@ -118,7 +118,7 @@ const resources = [
         name: 'education', base: '/education', dto: () => educationDTO({ id: 7, degreeName: 'MSc' }), label: 'MSc',
         pick: (r: { degreeName: string }) => r.degreeName,
         publicList: () => loadEducation(), publicPath: '/about/education',
-        adminList: () => GetEducationQuery.createForAdmin().execute(),
+        adminList: () => GetEducationQuery.createForAdmin(TOKEN).execute(),
         create: (b: unknown) => CreateEducationCommand.create().execute(b as never, TOKEN),
         update: (id: number, b: unknown) => UpdateEducationCommand.create().execute(id, b as never, TOKEN),
         remove: (id: number) => DeleteEducationCommand.create().execute(id, TOKEN),
@@ -127,7 +127,7 @@ const resources = [
         name: 'certification', base: '/certifications', dto: () => certificationDTO({ id: 7, name: 'CKA' }), label: 'CKA',
         pick: (r: { name: string }) => r.name,
         publicList: () => loadCertifications(), publicPath: '/about/certifications',
-        adminList: () => GetCertificationsQuery.createForAdmin().execute(),
+        adminList: () => GetCertificationsQuery.createForAdmin(TOKEN).execute(),
         create: (b: unknown) => CreateCertificationCommand.create().execute(b as never, TOKEN),
         update: (id: number, b: unknown) => UpdateCertificationCommand.create().execute(id, b as never, TOKEN),
         remove: (id: number) => DeleteCertificationCommand.create().execute(id, TOKEN),
@@ -136,7 +136,7 @@ const resources = [
         name: 'social account', base: '/social', dto: () => socialAccountDTO({ id: 7, name: 'Mastodon' }), label: 'Mastodon',
         pick: (r: { name: string }) => r.name,
         publicList: () => loadSocialAccounts(), publicPath: '/about/social',
-        adminList: () => GetPublishedSocialAccountsQuery.createForAdmin().execute(),
+        adminList: () => GetPublishedSocialAccountsQuery.createForAdmin(TOKEN).execute(),
         create: (b: unknown) => CreateSocialAccountCommand.create().execute(b as never, TOKEN),
         update: (id: number, b: unknown) => UpdateSocialAccountCommand.create().execute(id, b as never, TOKEN),
         remove: (id: number) => DeleteSocialAccountCommand.create().execute(id, TOKEN),
@@ -156,11 +156,11 @@ describe.each(resources)('$name use cases', (r) => {
     })
 
     it('admin list reads the admin endpoint', async () => {
-        const seen = route('get', r.base, json([r.dto(), r.dto()]))
+        const seen = route('get', `${r.base}/admin`, json([r.dto(), r.dto()]))
 
         const result = await r.adminList()
 
-        expect(seen[0].path).toBe(r.base)
+        expect(seen[0].path).toBe(`${r.base}/admin`)
         expect(result).toHaveLength(2)
     })
 

@@ -1,21 +1,13 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
-import { API_URL } from '@/lib/constants'
-import { blogDetailDTO, educationDTO, socialAccountDTO } from '@/src/test/fixtures'
-import { server } from '@/src/test/msw/server'
 import { FormField } from './atoms/FormField'
 import { MethodPill } from './atoms/MethodPill'
 import { Select } from './atoms/Select'
 import { ConfirmDialog } from './molecules/ConfirmDialog'
 import { Sidebar } from './organisms/Sidebar'
-import { AdminBlogFormPage } from './pages/adminPages/AdminBlogFormPage'
-import { AdminCertificationFormPage } from './pages/adminPages/AdminCertificationFormPage'
 import { AdminDashboardPage } from './pages/adminPages/AdminDashboardPage'
-import { AdminEducationFormPage } from './pages/adminPages/AdminEducationFormPage'
-import { AdminSocialFormPage } from './pages/adminPages/AdminSocialFormPage'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
 vi.mock('./context/AuthContext', () => ({ useAuth: () => ({ accessToken: 'tok' }) }))
@@ -202,52 +194,5 @@ describe('AdminDashboardPage', () => {
             expect(screen.getByText(label).closest('a')).toHaveAttribute('href', href)
         }
         expect(screen.getByText('posts — draft & published')).toBeInTheDocument()
-    })
-})
-
-describe('"public" warning on the other forms', () => {
-    it.each([
-        ['social account', () => <AdminSocialFormPage mode="create" />, 'public'],
-        ['education', () => <AdminEducationFormPage mode="create" />, 'public'],
-        ['certification', () => <AdminCertificationFormPage mode="create" />, 'published'],
-    ])('%s: unticking the visibility checkbox shows the warning, ticking it again hides it', async (_n, make, label) => {
-        render(make())
-        expect(screen.queryByText(/hides the item from every admin list/)).not.toBeInTheDocument()
-
-        await userEvent.click(screen.getByLabelText(label))
-        expect(screen.getByText(/hides the item from every admin list/)).toBeInTheDocument()
-
-        await userEvent.click(screen.getByLabelText(label))
-        expect(screen.queryByText(/hides the item from every admin list/)).not.toBeInTheDocument()
-    })
-
-    it('an education record can be edited without an institute URL, sending null', async () => {
-        let body: Record<string, unknown> = {}
-        server.use(http.patch(`${API_URL}/education/3`, async ({ request }) => { body = (await request.json()) as typeof body; return HttpResponse.json(educationDTO({ id: 3 })) }))
-        render(<AdminEducationFormPage mode="edit" education={educationDTO({ id: 3, instituteUrl: null })} />)
-
-        await userEvent.click(screen.getByRole('button', { name: /save/ }))
-
-        await vi.waitFor(() => expect(body.instituteUrl).toBeNull())
-    })
-
-    it('a social account edit sends a null image when it is cleared', async () => {
-        let body: Record<string, unknown> = {}
-        server.use(http.patch(`${API_URL}/social/4`, async ({ request }) => { body = (await request.json()) as typeof body; return HttpResponse.json(socialAccountDTO({ id: 4 })) }))
-        render(<AdminSocialFormPage mode="edit" account={socialAccountDTO({ id: 4, imageUrl: null })} />)
-
-        await userEvent.click(screen.getByRole('button', { name: /save/ }))
-
-        await vi.waitFor(() => expect(body.imageUrl).toBeNull())
-    })
-
-    it('a blog post edit with no excerpt sends a null excerpt', async () => {
-        let body: Record<string, unknown> = {}
-        server.use(http.patch(`${API_URL}/blogs/5`, async ({ request }) => { body = (await request.json()) as typeof body; return HttpResponse.json(blogDetailDTO({ id: 5 })) }))
-        render(<AdminBlogFormPage mode="edit" post={blogDetailDTO({ id: 5, excerpt: null })} />)
-
-        await userEvent.click(screen.getByRole('button', { name: /save/ }))
-
-        await vi.waitFor(() => expect(body.excerpt).toBeNull())
     })
 })

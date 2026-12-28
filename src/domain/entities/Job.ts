@@ -10,5 +10,6 @@ export class Job {
         public readonly startedAt:   Date,
         public readonly endedAt:     Date | null,
         public readonly isEnded:     boolean,
+        public readonly isPublic?: boolean,
     ) {}
 }

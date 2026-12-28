@@ -2,6 +2,7 @@
 import type { CertificationDTO } from '@/src/application/dtos/certification/CertificationDTO'
 import { GetCertificationsQuery } from '@/src/application/use-cases/queries/certification/GetCertificationsQuery'
 import { useEffect, useState } from 'react'
+import { useAuth } from '../../context/AuthContext'
 import { AdminNotFound } from '../../atoms/AdminNotFound'
 import { LoadingLine } from '../../atoms/LoadingLine'
 import { AdminCertificationFormPage } from './AdminCertificationFormPage'
@@ -11,12 +12,14 @@ interface Props {
 }
 
 export function AdminCertificationEditPage({ id }: Props) {
+    const { accessToken } = useAuth()
     const [cert, setCert]   = useState<CertificationDTO | null | undefined>(undefined)
     const [error, setError] = useState<string | null>(null)
 
     useEffect(() => {
+        if (!accessToken) return
         let cancelled = false
-        GetCertificationsQuery.createForAdmin().execute()
+        GetCertificationsQuery.createForAdmin(accessToken).execute()
             .then((certs) => {
                 if (cancelled) return
                 setCert(certs.find((c) => c.id === id) ?? null)
@@ -26,7 +29,7 @@ export function AdminCertificationEditPage({ id }: Props) {
                 setError('Failed to load certification.')
             })
         return () => { cancelled = true }
-    }, [id])
+    }, [id, accessToken])
 
     if (error) {
         return <p className="font-mono text-xs text-red-500 p-8">{error}</p>
@@ -39,7 +42,7 @@ export function AdminCertificationEditPage({ id }: Props) {
     if (cert === null) {
         return (
             <AdminNotFound
-                message="No published certification with that id — it may not exist, or it is currently unpublished."
+                message="No certification with that id."
                 backHref="/admin/certifications"
                 backLabel="back to certifications"
             />

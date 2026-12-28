@@ -5,6 +5,8 @@
 // the mapper.
 // =============================================================================
 export interface CertificationDTO {
+    isPublished?: boolean
+   
     id:        number
     name:      string
     url:       string

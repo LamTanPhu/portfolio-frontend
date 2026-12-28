@@ -18,9 +18,6 @@ import { AdminPageHeader } from '../../molecules/AdminPageHeader'
 // Shared create/edit form. slug is never a field here — server-generated
 // from title on create, and unchanged (title-independent) on update, same
 // as the backend contract (CreateBlogDto/UpdateBlogDto never accept slug).
-// No VisibilityWarning here — unlike the other about-page resources, Blog
-// has a real admin listing endpoint (/blogs/admin) that shows drafts too,
-// so unpublishing a post never loses it.
 // =============================================================================
 type Props =
     | { mode: 'create' }

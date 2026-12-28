@@ -8,7 +8,6 @@ import type { FormEvent } from 'react'
 import { useState } from 'react'
 import { Checkbox } from '../../atoms/Checkbox'
 import { FormField } from '../../atoms/FormField'
-import { VisibilityWarning } from '../../atoms/VisibilityWarning'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { AdminFormActions } from '../../molecules/AdminFormActions'
@@ -31,7 +30,7 @@ export function AdminEducationFormPage(props: Props) {
     const [startedAt, setStartedAt]           = useState(existing?.startedAt.slice(0, 10) ?? '')
     const [endedAt, setEndedAt]               = useState(existing?.endedAt?.slice(0, 10) ?? '')
     const [isCompleted, setIsCompleted]       = useState(existing?.isCompleted ?? false)
-    const [isPublic, setIsPublic]             = useState(true)
+    const [isPublic, setIsPublic]             = useState(existing?.isPublic ?? true)
 
     const [submitting, setSubmitting] = useState(false)
     const [error, setError]           = useState<string | null>(null)
@@ -85,7 +84,6 @@ export function AdminEducationFormPage(props: Props) {
 
                 <Checkbox label="completed" checked={isCompleted} onChange={setIsCompleted} />
                 <Checkbox label="public" checked={isPublic} onChange={setIsPublic} />
-                {!isPublic && <VisibilityWarning />}
 
                 <AdminFormActions
                     submitting={submitting}

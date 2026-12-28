@@ -33,33 +33,33 @@ interface Case {
 
 const cases: Case[] = [
     {
-        name: 'skill', Page: AdminSkillEditPage, listPath: '/skills',
+        name: 'skill', Page: AdminSkillEditPage, listPath: '/skills/admin',
         items: [skillDTO({ id: 1, name: 'TypeScript' }), skillDTO({ id: 2, name: 'Rust' })],
-        editTitle: 'edit-skill', shown: 'Rust', notFound: /No public skill with that id/,
+        editTitle: 'edit-skill', shown: 'Rust', notFound: /No skill with that id/,
         backHref: '/admin/skills', backLabel: 'back to skills', loadError: 'Failed to load skill.',
     },
     {
-        name: 'job', Page: AdminJobEditPage, listPath: '/jobs',
+        name: 'job', Page: AdminJobEditPage, listPath: '/jobs/admin',
         items: [jobDTO({ id: 1, role: 'Engineer' }), jobDTO({ id: 2, role: 'Lead' })],
-        editTitle: 'edit-job', shown: 'Lead', notFound: /No public job with that id/,
+        editTitle: 'edit-job', shown: 'Lead', notFound: /No job with that id/,
         backHref: '/admin/jobs', backLabel: 'back to jobs', loadError: 'Failed to load job.',
     },
     {
-        name: 'education', Page: AdminEducationEditPage, listPath: '/education',
+        name: 'education', Page: AdminEducationEditPage, listPath: '/education/admin',
         items: [educationDTO({ id: 1, degreeName: 'BSc' }), educationDTO({ id: 2, degreeName: 'MSc' })],
-        editTitle: 'edit-education', shown: 'MSc', notFound: /No public education record with that id/,
+        editTitle: 'edit-education', shown: 'MSc', notFound: /No education record with that id/,
         backHref: '/admin/education', backLabel: 'back to education', loadError: 'Failed to load education record.',
     },
     {
-        name: 'certification', Page: AdminCertificationEditPage, listPath: '/certifications',
+        name: 'certification', Page: AdminCertificationEditPage, listPath: '/certifications/admin',
         items: [certificationDTO({ id: 1, name: 'AWS' }), certificationDTO({ id: 2, name: 'CKA' })],
-        editTitle: 'edit-certification', shown: 'CKA', notFound: /No published certification with that id/,
+        editTitle: 'edit-certification', shown: 'CKA', notFound: /No certification with that id/,
         backHref: '/admin/certifications', backLabel: 'back to certifications', loadError: 'Failed to load certification.',
     },
     {
-        name: 'social account', Page: AdminSocialEditPage, listPath: '/social',
+        name: 'social account', Page: AdminSocialEditPage, listPath: '/social/admin',
         items: [socialAccountDTO({ id: 1, name: 'GitHub' }), socialAccountDTO({ id: 2, name: 'Mastodon' })],
-        editTitle: 'edit-social-account', shown: 'Mastodon', notFound: /No public social account with that id/,
+        editTitle: 'edit-social-account', shown: 'Mastodon', notFound: /No social account with that id/,
         backHref: '/admin/social', backLabel: 'back to social accounts', loadError: 'Failed to load social account.',
     },
 ]

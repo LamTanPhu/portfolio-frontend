@@ -15,15 +15,16 @@ import { ApiCertificationAdminRepository } from '../../../../infrastructure/repo
 export class GetCertificationsQuery {
     constructor(private readonly repo: ICertificationReadRepository) {}
 
-    static createForAdmin(): GetCertificationsQuery {
+    static createForAdmin(accessToken: string): GetCertificationsQuery {
         const client = new HttpApiClient()
-        const repo   = new ApiCertificationAdminRepository(client)
+        const repo   = new ApiCertificationAdminRepository(client, accessToken)
         return new GetCertificationsQuery(repo)
     }
 
     async execute(): Promise<CertificationDTO[]> {
         const certifications = await this.repo.findAll()
         return certifications.map((c) => ({
+            isPublished: c.isPublished,
             id:        c.id,
             name:      c.name,
             url:       c.url,

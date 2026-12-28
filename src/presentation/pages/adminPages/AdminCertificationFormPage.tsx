@@ -8,7 +8,6 @@ import type { FormEvent } from 'react'
 import { useState } from 'react'
 import { Checkbox } from '../../atoms/Checkbox'
 import { FormField } from '../../atoms/FormField'
-import { VisibilityWarning } from '../../atoms/VisibilityWarning'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { AdminFormActions } from '../../molecules/AdminFormActions'
@@ -16,10 +15,6 @@ import { AdminPageHeader } from '../../molecules/AdminPageHeader'
 
 // =============================================================================
 // AdminCertificationFormPage — Page
-// isPublished is write-only (see CreateCertificationRequestDTO comment) —
-// the read DTO never returns it, so editing an existing certification
-// always starts the toggle at true (the only state a fetched record can be
-// in, since the list itself is published-filtered).
 // =============================================================================
 type Props =
     | { mode: 'create' }
@@ -36,7 +31,7 @@ export function AdminCertificationFormPage(props: Props) {
     const [url, setUrl]             = useState(existing?.url ?? '')
     const [startDate, setStartDate] = useState(existing?.startDate.slice(0, 10) ?? '')
     const [endDate, setEndDate]     = useState(existing?.endDate?.slice(0, 10) ?? '')
-    const [isPublished, setIsPublished] = useState(true)
+    const [isPublished, setIsPublished] = useState(existing?.isPublished ?? true)
 
     const [submitting, setSubmitting] = useState(false)
     const [error, setError]           = useState<string | null>(null)
@@ -86,7 +81,6 @@ export function AdminCertificationFormPage(props: Props) {
                 </div>
 
                 <Checkbox label="published" checked={isPublished} onChange={setIsPublished} />
-                {!isPublished && <VisibilityWarning />}
 
                 <AdminFormActions
                     submitting={submitting}

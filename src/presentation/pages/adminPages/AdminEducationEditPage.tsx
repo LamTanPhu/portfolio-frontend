@@ -2,6 +2,7 @@
 import type { EducationDTO } from '@/src/application/dtos/education/EducationDTO'
 import { GetEducationQuery } from '@/src/application/use-cases/queries/education/GetEducationQuery'
 import { useEffect, useState } from 'react'
+import { useAuth } from '../../context/AuthContext'
 import { AdminNotFound } from '../../atoms/AdminNotFound'
 import { LoadingLine } from '../../atoms/LoadingLine'
 import { AdminEducationFormPage } from './AdminEducationFormPage'
@@ -11,12 +12,14 @@ interface Props {
 }
 
 export function AdminEducationEditPage({ id }: Props) {
+    const { accessToken } = useAuth()
     const [record, setRecord] = useState<EducationDTO | null | undefined>(undefined)
     const [error, setError]   = useState<string | null>(null)
 
     useEffect(() => {
+        if (!accessToken) return
         let cancelled = false
-        GetEducationQuery.createForAdmin().execute()
+        GetEducationQuery.createForAdmin(accessToken).execute()
             .then((records) => {
                 if (cancelled) return
                 setRecord(records.find((r) => r.id === id) ?? null)
@@ -26,7 +29,7 @@ export function AdminEducationEditPage({ id }: Props) {
                 setError('Failed to load education record.')
             })
         return () => { cancelled = true }
-    }, [id])
+    }, [id, accessToken])
 
     if (error) {
         return <p className="font-mono text-xs text-red-500 p-8">{error}</p>
@@ -39,7 +42,7 @@ export function AdminEducationEditPage({ id }: Props) {
     if (record === null) {
         return (
             <AdminNotFound
-                message="No public education record with that id — it may not exist, or it is currently marked private."
+                message="No education record with that id."
                 backHref="/admin/education"
                 backLabel="back to education"
             />

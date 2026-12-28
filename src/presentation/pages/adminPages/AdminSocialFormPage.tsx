@@ -8,7 +8,6 @@ import type { FormEvent } from 'react'
 import { useState } from 'react'
 import { Checkbox } from '../../atoms/Checkbox'
 import { FormField } from '../../atoms/FormField'
-import { VisibilityWarning } from '../../atoms/VisibilityWarning'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { AdminFormActions } from '../../molecules/AdminFormActions'
@@ -28,7 +27,7 @@ export function AdminSocialFormPage(props: Props) {
     const [name, setName]         = useState(existing?.name ?? '')
     const [url, setUrl]           = useState(existing?.url ?? '')
     const [imageUrl, setImageUrl] = useState(existing?.imageUrl ?? '')
-    const [isPublic, setIsPublic] = useState(true)
+    const [isPublic, setIsPublic] = useState(existing?.isPublic ?? true)
 
     const [submitting, setSubmitting] = useState(false)
     const [error, setError]           = useState<string | null>(null)
@@ -69,7 +68,6 @@ export function AdminSocialFormPage(props: Props) {
                 <FormField label="imageUrl" value={imageUrl} onChange={setImageUrl} placeholder="https://... (optional icon URL)" />
 
                 <Checkbox label="public" checked={isPublic} onChange={setIsPublic} />
-                {!isPublic && <VisibilityWarning />}
 
                 <AdminFormActions
                     submitting={submitting}

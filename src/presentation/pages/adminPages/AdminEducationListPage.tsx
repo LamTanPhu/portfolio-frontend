@@ -17,9 +17,7 @@ import { ConfirmDialog } from '../../molecules/ConfirmDialog'
 
 // =============================================================================
 // AdminEducationListPage — Page
-// Same limitation as Skill: GET /about/education is public-filtered only,
-// so this list (and what's editable/deletable here) is limited to records
-// currently public.
+// Lists every record, hidden ones included.
 // =============================================================================
 export function AdminEducationListPage() {
     const { accessToken } = useAuth()
@@ -30,10 +28,11 @@ export function AdminEducationListPage() {
     const [pendingDelete, setPendingDelete] = useState<EducationDTO | null>(null)
 
     useEffect(() => {
+        if (!accessToken) return
         let ignore = false
         void (async () => {
             try {
-                const result = await GetEducationQuery.createForAdmin().execute()
+                const result = await GetEducationQuery.createForAdmin(accessToken).execute()
                 if (!ignore) setRecords(result)
             } catch {
                 if (!ignore) toast.show('Failed to load education records.', 'error')
@@ -41,7 +40,7 @@ export function AdminEducationListPage() {
         })()
         return () => { ignore = true }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
+    }, [accessToken])
 
     async function confirmDelete() {
         if (!accessToken || !pendingDelete) return
@@ -75,13 +74,13 @@ export function AdminEducationListPage() {
             {records === null ? (
                 <LoadingLine />
             ) : records.length === 0 ? (
-                <EmptyState icon={<GraduationCap size={28} />} message="no public education records yet." />
+                <EmptyState icon={<GraduationCap size={28} />} message="no education records yet." />
             ) : (
                 <div className="flex flex-col divide-y divide-(--border-muted) border border-(--border-muted)">
                     {records.map((rec) => (
                         <AdminListRow
                             key={rec.id}
-                            title={rec.degreeName}
+                            title={rec.isPublic === false ? `${rec.degreeName} (hidden)` : rec.degreeName}
                             subtitle={rec.instituteName}
                             actions={
                                 <AdminRowActions

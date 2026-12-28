@@ -6,18 +6,15 @@ import { JobMapper } from '../mappers/JobMapper'
 
 // =============================================================================
 // ApiJobAdminRepository
-// Implements IJobReadRepository against the standalone GET /jobs route (same
-// controller as the admin POST/PATCH/DELETE) rather than the /about/jobs
-// aggregator ApiJobRepository uses. Same data — the backend has no separate
-// "everything including private" admin route for jobs — but keeps admin
-// reads colocated with admin writes on their own resource controller.
-// Used only by admin list/edit pages.
 // =============================================================================
 export class ApiJobAdminRepository implements IJobReadRepository {
-    constructor(private readonly client: IApiClient) {}
+    constructor(
+        private readonly client: IApiClient,
+        private readonly accessToken: string,
+    ) {}
 
     async findAll(): Promise<Job[]> {
-        const dtos = await this.client.get<JobDTO[]>('/jobs')
+        const dtos = await this.client.get<JobDTO[]>('/jobs/admin', 0, { accessToken: this.accessToken })
         return dtos.map(JobMapper.toDomain)
     }
 }

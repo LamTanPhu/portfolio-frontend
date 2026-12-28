@@ -5,5 +5,6 @@ export class Skill {
     public readonly name: string,
     public readonly imageUrl: string | null,
     public readonly category: SkillCategory,
+        public readonly isPublic?: boolean,
   ) {}
 }

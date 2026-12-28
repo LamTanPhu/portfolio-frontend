@@ -16,9 +16,6 @@ import { AdminPageHeader } from '../../molecules/AdminPageHeader'
 // =============================================================================
 // AdminProjectFormPage — Page
 // slug is never a field here — server-generated from name, same contract
-// as Blog's title→slug. No VisibilityWarning here — like Blog, Project has a
-// real admin listing (/projects/admin) and an admin read-by-slug that both
-// include drafts, so unpublishing a project never loses it.
 // =============================================================================
 type Props =
     | { mode: 'create' }

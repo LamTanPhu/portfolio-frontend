@@ -15,15 +15,16 @@ import { ApiEducationAdminRepository } from '../../../../infrastructure/reposito
 export class GetEducationQuery {
     constructor(private readonly repo: IEducationReadRepository) {}
 
-    static createForAdmin(): GetEducationQuery {
+    static createForAdmin(accessToken: string): GetEducationQuery {
         const client = new HttpApiClient()
-        const repo   = new ApiEducationAdminRepository(client)
+        const repo   = new ApiEducationAdminRepository(client, accessToken)
         return new GetEducationQuery(repo)
     }
 
     async execute(): Promise<EducationDTO[]> {
         const records = await this.repo.findAll()
         return records.map((e) => ({
+            isPublic: e.isPublic,
             id:            e.id,
             degreeName:    e.degreeName,
             instituteName: e.instituteName,

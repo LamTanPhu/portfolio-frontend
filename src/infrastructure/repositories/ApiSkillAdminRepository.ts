@@ -6,19 +6,20 @@ import { SkillMapper } from '../mappers/SkillMapper'
 
 // =============================================================================
 // ApiSkillAdminRepository
-// Implements ISkillReadRepository against the standalone GET /skills route
 // (same controller as ApiSkillWriteRepository's POST/PATCH/DELETE) rather
 // than the /about/skills aggregator ApiSkillRepository uses. Same data —
-// the backend has no separate "everything including private" admin route
 // for skills — but keeps admin reads colocated with admin writes on their
 // own resource controller, instead of depending on a controller meant for
 // the public About page. Used only by admin list/edit pages.
 // =============================================================================
 export class ApiSkillAdminRepository implements ISkillReadRepository {
-    constructor(private readonly client: IApiClient) {}
+    constructor(
+        private readonly client: IApiClient,
+        private readonly accessToken: string,
+    ) {}
 
     async findPublished(): Promise<Skill[]> {
-        const dtos = await this.client.get<SkillDTO[]>('/skills')
+        const dtos = await this.client.get<SkillDTO[]>('/skills/admin', 0, { accessToken: this.accessToken })
         return dtos.map(SkillMapper.toDomain)
     }
 }

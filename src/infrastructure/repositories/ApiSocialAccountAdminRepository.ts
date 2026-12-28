@@ -6,18 +6,19 @@ import { SocialAccountMapper } from '../mappers/SocialAccountMapper'
 
 // =============================================================================
 // ApiSocialAccountAdminRepository
-// Implements ISocialAccountReadRepository against the standalone GET /social
 // route (same controller as the admin POST/PATCH/DELETE) rather than the
 // /about/social aggregator ApiSocialAccountRepository uses. Same data — the
-// backend has no separate "everything including private" admin route for
 // social accounts — but keeps admin reads colocated with admin writes on
 // their own resource controller. Used only by admin list/edit pages.
 // =============================================================================
 export class ApiSocialAccountAdminRepository implements ISocialAccountReadRepository {
-    constructor(private readonly client: IApiClient) {}
+    constructor(
+        private readonly client: IApiClient,
+        private readonly accessToken: string,
+    ) {}
 
     async findPublic(): Promise<SocialAccount[]> {
-        const dtos = await this.client.get<SocialAccountDTO[]>('/social')
+        const dtos = await this.client.get<SocialAccountDTO[]>('/social/admin', 0, { accessToken: this.accessToken })
         return dtos.map(SocialAccountMapper.toDomain)
     }
 }

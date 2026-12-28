@@ -9,5 +9,6 @@ export class Certification {
     public readonly url:       string,
     public readonly startDate: Date,
     public readonly endDate:   Date | null,
+        public readonly isPublished?: boolean,
   ) {}
 }

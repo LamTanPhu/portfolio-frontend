@@ -57,7 +57,7 @@ export function BlogPostPage({ post }: Props) {
         <VSCodeLayout activeTab="blog" showSidebar={false}>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(buildJsonLd(post)) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(buildJsonLd(post)).replace(/</g, '\u003c') }}
             />
             <div className="flex flex-col lg:h-full overflow-y-auto glow-bg">
                 <article className="flex flex-col w-full max-w-3xl mx-auto p-4 sm:p-6 lg:p-8">

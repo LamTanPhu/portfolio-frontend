@@ -17,8 +17,7 @@ import { ConfirmDialog } from '../../molecules/ConfirmDialog'
 
 // =============================================================================
 // AdminSocialListPage — Page
-// Same limitation as the other about-page resources: GET /social is
-// public-filtered only, so this list is limited to accounts currently public.
+// Lists every record, hidden ones included.
 // =============================================================================
 export function AdminSocialListPage() {
     const { accessToken } = useAuth()
@@ -29,10 +28,11 @@ export function AdminSocialListPage() {
     const [pendingDelete, setPendingDelete] = useState<SocialAccountDTO | null>(null)
 
     useEffect(() => {
+        if (!accessToken) return
         let ignore = false
         void (async () => {
             try {
-                const result = await GetPublishedSocialAccountsQuery.createForAdmin().execute()
+                const result = await GetPublishedSocialAccountsQuery.createForAdmin(accessToken).execute()
                 if (!ignore) setAccounts(result)
             } catch {
                 if (!ignore) toast.show('Failed to load social accounts.', 'error')
@@ -40,7 +40,7 @@ export function AdminSocialListPage() {
         })()
         return () => { ignore = true }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
+    }, [accessToken])
 
     async function confirmDelete() {
         if (!accessToken || !pendingDelete) return
@@ -74,13 +74,13 @@ export function AdminSocialListPage() {
             {accounts === null ? (
                 <LoadingLine />
             ) : accounts.length === 0 ? (
-                <EmptyState icon={<Share2 size={28} />} message="no public social accounts yet." />
+                <EmptyState icon={<Share2 size={28} />} message="no social accounts yet." />
             ) : (
                 <div className="flex flex-col divide-y divide-(--border-muted) border border-(--border-muted)">
                     {accounts.map((acc) => (
                         <AdminListRow
                             key={acc.id}
-                            title={acc.name}
+                            title={acc.isPublic === false ? `${acc.name} (hidden)` : acc.name}
                             subtitle={acc.url}
                             actions={
                                 <AdminRowActions

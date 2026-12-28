@@ -4,5 +4,6 @@ export class SocialAccount {
     public readonly name: string,
     public readonly url: string,
     public readonly imageUrl: string | null,
+        public readonly isPublic?: boolean,
   ) {}
 }

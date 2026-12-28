@@ -78,7 +78,7 @@ describe('AdminSkillFormPage — create', () => {
         expect(body).toMatchObject({ name: 'Postgres', imageUrl: 'https://x.dev/pg.svg', category: 'database' })
     })
 
-    it('warns when "public" is switched off, and sends isPublic: false', async () => {
+    it('sends isPublic: false', async () => {
         let body: unknown
         server.use(
             http.post(`${API_URL}/skills`, async ({ request }) => {
@@ -87,10 +87,8 @@ describe('AdminSkillFormPage — create', () => {
             }),
         )
         render(<AdminSkillFormPage mode="create" />)
-        expect(screen.queryByText(/hides the item from every admin list/)).not.toBeInTheDocument()
 
         await userEvent.click(screen.getByLabelText('public'))
-        expect(screen.getByText(/hides the item from every admin list/)).toBeInTheDocument()
 
         await userEvent.type(nameInput(), 'Hidden')
         await userEvent.click(saveButton())

@@ -1,4 +1,6 @@
 'use client'
+
+import { refreshAccessToken, setTokenRefresher } from '../../infrastructure/api/tokenRefresh'
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import type { ReactNode } from 'react'
 import { LoginCommand }              from '@/src/application/use-cases/commands/auth/LoginCommand'
@@ -40,23 +42,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [accessToken, setAccessToken] = useState<string | null>(null)
 
     useEffect(() => {
-        let cancelled = false
-
-        RefreshAccessTokenCommand.create()
-            .execute()
-            .then((result) => {
-                if (cancelled) return
+        setTokenRefresher(async () => {
+            try {
+                const result = await RefreshAccessTokenCommand.create().execute()
                 setAccessToken(result.accessToken)
                 setStatus('authenticated')
-            })
-            .catch(() => {
-                // No valid refresh cookie — normal for any non-admin visitor.
-                if (cancelled) return
+                return result.accessToken
+            } catch {
                 setAccessToken(null)
                 setStatus('unauthenticated')
-            })
-
-        return () => { cancelled = true }
+                return null
+            }
+        })
+        void refreshAccessToken() // restore the session on page load
+        return () => setTokenRefresher(null)
     }, [])
 
     const login = useCallback(async (password: string) => {

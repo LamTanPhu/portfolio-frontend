@@ -17,9 +17,7 @@ import { ConfirmDialog } from '../../molecules/ConfirmDialog'
 
 // =============================================================================
 // AdminCertificationListPage — Page
-// Same limitation as Skill/Education/Job: GET /about/certifications is
-// published-filtered only, so this list is limited to certifications
-// currently published.
+// Lists every record, hidden ones included.
 // =============================================================================
 export function AdminCertificationListPage() {
     const { accessToken } = useAuth()
@@ -30,10 +28,11 @@ export function AdminCertificationListPage() {
     const [pendingDelete, setPendingDelete] = useState<CertificationDTO | null>(null)
 
     useEffect(() => {
+        if (!accessToken) return
         let ignore = false
         void (async () => {
             try {
-                const result = await GetCertificationsQuery.createForAdmin().execute()
+                const result = await GetCertificationsQuery.createForAdmin(accessToken).execute()
                 if (!ignore) setCerts(result)
             } catch {
                 if (!ignore) toast.show('Failed to load certifications.', 'error')
@@ -41,7 +40,7 @@ export function AdminCertificationListPage() {
         })()
         return () => { ignore = true }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
+    }, [accessToken])
 
     async function confirmDelete() {
         if (!accessToken || !pendingDelete) return
@@ -75,13 +74,13 @@ export function AdminCertificationListPage() {
             {certs === null ? (
                 <LoadingLine />
             ) : certs.length === 0 ? (
-                <EmptyState icon={<Award size={28} />} message="no published certifications yet." />
+                <EmptyState icon={<Award size={28} />} message="no certifications yet." />
             ) : (
                 <div className="flex flex-col divide-y divide-(--border-muted) border border-(--border-muted)">
                     {certs.map((cert) => (
                         <AdminListRow
                             key={cert.id}
-                            title={cert.name}
+                            title={cert.isPublished === false ? `${cert.name} (hidden)` : cert.name}
                             actions={
                                 <AdminRowActions
                                     editHref={`/admin/certifications/${cert.id}/edit`}

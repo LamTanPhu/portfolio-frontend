@@ -9,7 +9,6 @@ import { useState } from 'react'
 import { Checkbox } from '../../atoms/Checkbox'
 import { FormField } from '../../atoms/FormField'
 import { Select } from '../../atoms/Select'
-import { VisibilityWarning } from '../../atoms/VisibilityWarning'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { AdminFormActions } from '../../molecules/AdminFormActions'
@@ -25,9 +24,6 @@ const CATEGORY_OPTIONS = [
 
 // =============================================================================
 // AdminSkillFormPage — Page
-// Shared create/edit form. See VisibilityWarning for why the isPublic
-// toggle carries a warning: no admin listing endpoint exists for skills, so
-// unpublishing one here removes it from every admin view.
 // =============================================================================
 type Props =
     | { mode: 'create' }
@@ -43,7 +39,7 @@ export function AdminSkillFormPage(props: Props) {
     const [name, setName]         = useState(existing?.name ?? '')
     const [imageUrl, setImageUrl] = useState(existing?.imageUrl ?? '')
     const [category, setCategory] = useState(existing?.category ?? 'other')
-    const [isPublic, setIsPublic] = useState(true)
+    const [isPublic, setIsPublic] = useState(existing?.isPublic ?? true)
 
     const [submitting, setSubmitting] = useState(false)
     const [error, setError]           = useState<string | null>(null)
@@ -89,7 +85,6 @@ export function AdminSkillFormPage(props: Props) {
                 <Select label="category" value={category} onChange={setCategory} options={CATEGORY_OPTIONS} />
 
                 <Checkbox label="public" checked={isPublic} onChange={setIsPublic} />
-                {!isPublic && <VisibilityWarning />}
 
                 <AdminFormActions
                     submitting={submitting}

@@ -15,6 +15,7 @@ export class EducationMapper {
             new Date(dto.startedAt),
             dto.endedAt ? new Date(dto.endedAt) : null,
             dto.isCompleted,
+            dto.isPublic,
         )
     }
 

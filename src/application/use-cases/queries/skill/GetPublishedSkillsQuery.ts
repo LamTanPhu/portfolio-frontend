@@ -17,15 +17,16 @@ import { ApiSkillAdminRepository } from '../../../../infrastructure/repositories
 export class GetPublishedSkillsQuery {
   constructor(private readonly repo: ISkillReadRepository) {}
 
-  static createForAdmin(): GetPublishedSkillsQuery {
+  static createForAdmin(accessToken: string): GetPublishedSkillsQuery {
     const client = new HttpApiClient()
-    const repo   = new ApiSkillAdminRepository(client)
+    const repo   = new ApiSkillAdminRepository(client, accessToken)
     return new GetPublishedSkillsQuery(repo)
   }
 
   async execute(): Promise<SkillDTO[]> {
     const skills = await this.repo.findPublished()
     return skills.map((s) => ({
+            isPublic: s.isPublic,
       id:       s.id,
       name:     s.name,
       imageUrl: s.imageUrl,

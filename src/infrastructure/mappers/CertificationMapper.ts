@@ -13,6 +13,7 @@ export class CertificationMapper {
             dto.url,
             new Date(dto.startDate),
             dto.endDate ? new Date(dto.endDate) : null,
+            dto.isPublished,
         )
     }
 

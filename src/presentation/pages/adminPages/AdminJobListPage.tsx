@@ -17,8 +17,7 @@ import { ConfirmDialog } from '../../molecules/ConfirmDialog'
 
 // =============================================================================
 // AdminJobListPage — Page
-// Same limitation as Skill/Education: GET /about/jobs is public-filtered
-// only, so this list is limited to jobs currently public.
+// Lists every record, hidden ones included.
 // =============================================================================
 export function AdminJobListPage() {
     const { accessToken } = useAuth()
@@ -29,10 +28,11 @@ export function AdminJobListPage() {
     const [pendingDelete, setPendingDelete] = useState<JobDTO | null>(null)
 
     useEffect(() => {
+        if (!accessToken) return
         let ignore = false
         void (async () => {
             try {
-                const result = await GetJobsQuery.createForAdmin().execute()
+                const result = await GetJobsQuery.createForAdmin(accessToken).execute()
                 if (!ignore) setJobs(result)
             } catch {
                 if (!ignore) toast.show('Failed to load jobs.', 'error')
@@ -40,7 +40,7 @@ export function AdminJobListPage() {
         })()
         return () => { ignore = true }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
+    }, [accessToken])
 
     async function confirmDelete() {
         if (!accessToken || !pendingDelete) return
@@ -74,13 +74,13 @@ export function AdminJobListPage() {
             {jobs === null ? (
                 <LoadingLine />
             ) : jobs.length === 0 ? (
-                <EmptyState icon={<Briefcase size={28} />} message="no public jobs yet." />
+                <EmptyState icon={<Briefcase size={28} />} message="no jobs yet." />
             ) : (
                 <div className="flex flex-col divide-y divide-(--border-muted) border border-(--border-muted)">
                     {jobs.map((job) => (
                         <AdminListRow
                             key={job.id}
-                            title={job.role}
+                            title={job.isPublic === false ? `${job.role} (hidden)` : job.role}
                             subtitle={job.companyName}
                             actions={
                                 <AdminRowActions

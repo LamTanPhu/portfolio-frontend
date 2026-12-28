@@ -1,4 +1,6 @@
 export interface SkillDTO {
+    isPublic?: boolean
+   
   id: number; name: string; imageUrl: string | null; category: string;
 }
 // =============================================================================

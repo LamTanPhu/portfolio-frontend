@@ -2,6 +2,7 @@
 import type { SocialAccountDTO } from '@/src/application/dtos/socialAccount/SocialAccountDTO'
 import { GetPublishedSocialAccountsQuery } from '@/src/application/use-cases/queries/social/GetPublishedSocialAccountsQuery'
 import { useEffect, useState } from 'react'
+import { useAuth } from '../../context/AuthContext'
 import { AdminNotFound } from '../../atoms/AdminNotFound'
 import { LoadingLine } from '../../atoms/LoadingLine'
 import { AdminSocialFormPage } from './AdminSocialFormPage'
@@ -11,12 +12,14 @@ interface Props {
 }
 
 export function AdminSocialEditPage({ id }: Props) {
+    const { accessToken } = useAuth()
     const [account, setAccount] = useState<SocialAccountDTO | null | undefined>(undefined)
     const [error, setError]     = useState<string | null>(null)
 
     useEffect(() => {
+        if (!accessToken) return
         let cancelled = false
-        GetPublishedSocialAccountsQuery.createForAdmin().execute()
+        GetPublishedSocialAccountsQuery.createForAdmin(accessToken).execute()
             .then((accounts) => {
                 if (cancelled) return
                 setAccount(accounts.find((a) => a.id === id) ?? null)
@@ -26,7 +29,7 @@ export function AdminSocialEditPage({ id }: Props) {
                 setError('Failed to load social account.')
             })
         return () => { cancelled = true }
-    }, [id])
+    }, [id, accessToken])
 
     if (error) {
         return <p className="font-mono text-xs text-red-500 p-8">{error}</p>
@@ -39,7 +42,7 @@ export function AdminSocialEditPage({ id }: Props) {
     if (account === null) {
         return (
             <AdminNotFound
-                message="No public social account with that id — it may not exist, or it is currently marked private."
+                message="No social account with that id."
                 backHref="/admin/social"
                 backLabel="back to social accounts"
             />

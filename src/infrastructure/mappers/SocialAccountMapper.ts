@@ -12,6 +12,7 @@ export class SocialAccountMapper {
             dto.name,
             dto.url,
             dto.imageUrl,
+            dto.isPublic,
         )
     }
 

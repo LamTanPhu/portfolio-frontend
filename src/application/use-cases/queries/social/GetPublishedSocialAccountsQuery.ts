@@ -15,9 +15,9 @@ import { ApiSocialAccountAdminRepository } from '../../../../infrastructure/repo
 export class GetPublishedSocialAccountsQuery {
     constructor(private readonly repo: ISocialAccountReadRepository) {}
 
-    static createForAdmin(): GetPublishedSocialAccountsQuery {
+    static createForAdmin(accessToken: string): GetPublishedSocialAccountsQuery {
         const client = new HttpApiClient()
-        const repo   = new ApiSocialAccountAdminRepository(client)
+        const repo   = new ApiSocialAccountAdminRepository(client, accessToken)
         return new GetPublishedSocialAccountsQuery(repo)
     }
 
@@ -28,7 +28,7 @@ export class GetPublishedSocialAccountsQuery {
             name:     a.name,
             url:      a.url,
             imageUrl: a.imageUrl,
-            isPublic: true,
+            isPublic: a.isPublic ?? true,
         }))
     }
 }

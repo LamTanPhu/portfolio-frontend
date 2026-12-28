@@ -114,11 +114,11 @@ const server = http.createServer(async (req, res) => {
 
     // ── public reads ────────────────────────────────────────────────────
     if (method === 'GET') {
-        if (path === '/skills' || path === '/about/skills') return reply(200, db.skills)
-        if (path === '/about/jobs' || path === '/jobs') return reply(200, db.jobs)
-        if (path === '/about/education' || path === '/education') return reply(200, db.education)
-        if (path === '/about/certifications' || path === '/certifications') return reply(200, db.certifications)
-        if (path === '/social' || path === '/about/social') return reply(200, db.social)
+        if (path === '/skills/admin' || path === '/skills' || path === '/about/skills') return reply(200, db.skills)
+        if (path === '/jobs/admin' || path === '/about/jobs' || path === '/jobs') return reply(200, db.jobs)
+        if (path === '/education/admin' || path === '/about/education' || path === '/education') return reply(200, db.education)
+        if (path === '/certifications/admin' || path === '/about/certifications' || path === '/certifications') return reply(200, db.certifications)
+        if (path === '/social/admin' || path === '/social' || path === '/about/social') return reply(200, db.social)
         if (path === '/user/profile') return reply(200, db.profile)
         if (path === '/projects') return reply(200, db.projects.filter((p) => p.isPublished).map(summary))
         if (path.startsWith('/projects/')) {
@@ -169,7 +169,7 @@ const server = http.createServer(async (req, res) => {
     if (path.startsWith('/analytics/') && method === 'POST') return reply(201, {})
 
     // ── skills CRUD (admin) ─────────────────────────────────────────────
-    if (path === '/skills' || path.startsWith('/skills/')) {
+    if (path === '/skills/admin' || path === '/skills' || path.startsWith('/skills/')) {
         if (!isAuthed(req)) return reply(401, { message: 'Unauthorized' })
         if (path === '/skills' && method === 'POST') {
             const skill = { id: nextSkillId++, name: body.name, imageUrl: body.imageUrl ?? null, category: body.category ?? 'other' }

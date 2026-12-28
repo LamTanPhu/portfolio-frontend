@@ -14,6 +14,7 @@ export class JobMapper {
             new Date(dto.startedAt),
             dto.endedAt ? new Date(dto.endedAt) : null,
             dto.isEnded,
+            dto.isPublic,
         )
     }
 

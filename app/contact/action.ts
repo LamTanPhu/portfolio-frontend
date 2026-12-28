@@ -1,4 +1,5 @@
-'use server'
+// Runs in the browser on purpose: as a Server Action the backend saw this server's IP,
+// so every visitor shared one rate limit and the stored IP was wrong.
 
 import { SubmitContactCommand, type SubmitContactInput } from '@/src/application/use-cases/commands/contact/SubmitContactCommand'
 import { ValidationError }   from '@/src/domain/errors/ValidationError'

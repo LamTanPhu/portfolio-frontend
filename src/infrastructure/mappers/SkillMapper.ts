@@ -26,6 +26,7 @@ export class SkillMapper {
             dto.name,
             dto.imageUrl,
             toSkillCategory(dto.category),
+            dto.isPublic,
         )
     }
 

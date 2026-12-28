@@ -12,5 +12,6 @@ export class Education {
         public readonly startedAt:     Date,
         public readonly endedAt:       Date | null,
         public readonly isCompleted:   boolean,
+        public readonly isPublic?: boolean,
     ) {}
 }
