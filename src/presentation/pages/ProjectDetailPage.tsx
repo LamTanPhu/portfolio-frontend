@@ -1,3 +1,4 @@
+import { serializeJsonLd } from '@/lib/serializeJsonLd'
 import { SITE_URL } from '@/lib/constants'
 import type { ProjectDTO } from '@/src/application/dtos/project/ProjectDTO'
 import Link from 'next/link'
@@ -45,7 +46,7 @@ export function ProjectDetailPage({ project }: Props) {
             <ProjectViewTracker projectId={project.id} />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(buildJsonLd(project)).replace(/</g, '\u003c') }}
+                dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildJsonLd(project)) }}
             />
             <div className="flex flex-col lg:h-full overflow-y-auto glow-bg">
                 <article className="flex flex-col w-full max-w-3xl mx-auto p-4 sm:p-6 lg:p-8">
