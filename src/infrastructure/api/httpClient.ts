@@ -27,6 +27,14 @@ export class ApiError extends Error {
   }
 }
 
+// 4xx messages are written for the user (validation, conflicts); 5xx details are not.
+async function toApiError(res: Response, fallback: string): Promise<ApiError> {
+  if (res.status >= 500) return new ApiError(res.status, fallback)
+  const body = (await res.json().catch(() => null)) as { message?: string | string[] } | null
+  const message = Array.isArray(body?.message) ? body.message.join(', ') : body?.message
+  return new ApiError(res.status, message || fallback)
+}
+
 export async function get<T>(path: string, revalidate = 60, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {}
   if (options.accessToken) {
@@ -39,7 +47,7 @@ export async function get<T>(path: string, revalidate = 60, options: RequestOpti
   })
 
   if (!res.ok) {
-    throw new ApiError(res.status, `GET ${path} failed: ${res.status}`)
+    throw await toApiError(res, `GET ${path} failed: ${res.status}`)
   }
 
   return res.json() as Promise<T>
@@ -59,7 +67,7 @@ export async function post<T>(path: string, body: unknown, options: PostOptions 
   })
 
   if (!res.ok) {
-    throw new ApiError(res.status, `POST ${path} failed: ${res.status}`)
+    throw await toApiError(res, `POST ${path} failed: ${res.status}`)
   }
 
   // Some endpoints return 204 No Content (e.g. logout) — res.json() throws
@@ -82,7 +90,7 @@ export async function patch<T>(path: string, body: unknown, options: PostOptions
   })
 
   if (!res.ok) {
-    throw new ApiError(res.status, `PATCH ${path} failed: ${res.status}`)
+    throw await toApiError(res, `PATCH ${path} failed: ${res.status}`)
   }
 
   const text = await res.text()
@@ -105,7 +113,7 @@ export async function del<T>(path: string, options: RequestOptions = {}): Promis
   })
 
   if (!res.ok) {
-    throw new ApiError(res.status, `DELETE ${path} failed: ${res.status}`)
+    throw await toApiError(res, `DELETE ${path} failed: ${res.status}`)
   }
 
   // Every DELETE endpoint on this backend returns 204 No Content.

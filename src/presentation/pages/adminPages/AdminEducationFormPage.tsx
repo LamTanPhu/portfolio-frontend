@@ -1,4 +1,5 @@
 'use client'
+import { saveErrorMessage } from './saveErrorMessage'
 import type { EducationDTO } from '@/src/application/dtos/education/EducationDTO'
 import { CreateEducationCommand } from '@/src/application/use-cases/commands/education/CreateEducationCommand'
 import { UpdateEducationCommand } from '@/src/application/use-cases/commands/education/UpdateEducationCommand'
@@ -60,8 +61,8 @@ export function AdminEducationFormPage(props: Props) {
             }
             toast.show(`Saved "${degreeName}".`, 'success')
             router.push('/admin/education')
-        } catch {
-            setError('Failed to save — check the backend is reachable.')
+        } catch (err) {
+            setError(saveErrorMessage(err))
             setSubmitting(false)
         }
     }

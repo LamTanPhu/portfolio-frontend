@@ -1,4 +1,5 @@
 'use client'
+import { saveErrorMessage } from './saveErrorMessage'
 import type { ProjectDTO } from '@/src/application/dtos/project/ProjectDTO'
 import { CreateProjectCommand } from '@/src/application/use-cases/commands/project/CreateProjectCommand'
 import { UpdateProjectCommand } from '@/src/application/use-cases/commands/project/UpdateProjectCommand'
@@ -71,8 +72,8 @@ export function AdminProjectFormPage(props: Props) {
             }
             toast.show(`Saved "${name}".`, 'success')
             router.push('/admin/projects')
-        } catch {
-            setError('Failed to save — check the backend is reachable.')
+        } catch (err) {
+            setError(saveErrorMessage(err))
             setSubmitting(false)
         }
     }

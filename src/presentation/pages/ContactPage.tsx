@@ -73,6 +73,7 @@ export function ContactPage({ socialAccounts }: Props) {
         if (!email.trim())              newErrors.email     = 'Email is required'
         else if (!validateEmail(email)) newErrors.email     = 'Wrong email address'
         if (!message.trim())            newErrors.message   = 'Message is required'
+        else if (message.length < 10)   newErrors.message   = 'Message needs at least 10 characters'
         if (!turnstileToken)            newErrors.turnstile = 'Please complete the verification'
         setErrors(newErrors)
         return Object.keys(newErrors).length === 0

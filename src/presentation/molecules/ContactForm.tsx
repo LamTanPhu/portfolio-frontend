@@ -44,6 +44,7 @@ export function ContactForm({
 
         <FormField
             label="name"
+            maxLength={60}
             value={name}
             onChange={onNameChange}
             error={errors.name}
@@ -60,6 +61,8 @@ export function ContactForm({
 
         <FormField
             label="message"
+            maxLength={300}
+            placeholder="your message here (10-300 characters) ..."
             as="textarea"
             value={message}
             onChange={onMessageChange}

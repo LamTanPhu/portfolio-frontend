@@ -12,6 +12,7 @@ interface BaseProps {
     onChange:     (value: string) => void
     error?:       string
     placeholder?: string
+    maxLength?:   number
 }
 
 interface InputProps extends BaseProps {
@@ -27,7 +28,7 @@ interface TextareaProps extends BaseProps {
 type Props = InputProps | TextareaProps
 
 export function FormField(props: Props) {
-    const { label, value, onChange, error, placeholder } = props
+    const { label, value, onChange, error, placeholder, maxLength } = props
     const hasError = Boolean(error)
     // Ties the <label> to its control so the control has an accessible name.
     const id = useId()
@@ -57,6 +58,7 @@ export function FormField(props: Props) {
             <textarea
                 {...a11y}
                 value={value}
+                maxLength={maxLength}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder ?? `your ${label} here ...`}
                 rows={props.rows ?? 5}
@@ -67,6 +69,7 @@ export function FormField(props: Props) {
                 {...a11y}
                 type={(props as InputProps).type ?? 'text'}
                 value={value}
+                maxLength={maxLength}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
                 className={baseClass + ' pr-10'}

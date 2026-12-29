@@ -1,4 +1,5 @@
 'use client'
+import { saveErrorMessage } from './saveErrorMessage'
 import type { SkillDTO } from '@/src/application/dtos/skill/SkillDTO'
 import { CreateSkillCommand } from '@/src/application/use-cases/commands/skill/CreateSkillCommand'
 import { UpdateSkillCommand } from '@/src/application/use-cases/commands/skill/UpdateSkillCommand'
@@ -66,8 +67,8 @@ export function AdminSkillFormPage(props: Props) {
             }
             toast.show(`Saved "${name}".`, 'success')
             router.push('/admin/skills')
-        } catch {
-            setError('Failed to save — check the backend is reachable.')
+        } catch (err) {
+            setError(saveErrorMessage(err))
             setSubmitting(false)
         }
     }

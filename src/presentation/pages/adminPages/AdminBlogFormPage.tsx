@@ -1,4 +1,5 @@
 'use client'
+import { saveErrorMessage } from './saveErrorMessage'
 import type { BlogDetailDTO } from '@/src/application/dtos/blog/BlogDetailDTO'
 import { CreateBlogCommand } from '@/src/application/use-cases/commands/blog/CreateBlogCommand'
 import { UpdateBlogCommand } from '@/src/application/use-cases/commands/blog/UpdateBlogCommand'
@@ -66,8 +67,8 @@ export function AdminBlogFormPage(props: Props) {
             }
             toast.show(`Saved "${title}".`, 'success')
             router.push('/admin/blog')
-        } catch {
-            setError('Failed to save — check the backend is reachable.')
+        } catch (err) {
+            setError(saveErrorMessage(err))
             setSubmitting(false)
         }
     }

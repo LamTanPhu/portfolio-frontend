@@ -1,4 +1,5 @@
 'use client'
+import { saveErrorMessage } from './saveErrorMessage'
 import type { CertificationDTO } from '@/src/application/dtos/certification/CertificationDTO'
 import { CreateCertificationCommand } from '@/src/application/use-cases/commands/certification/CreateCertificationCommand'
 import { UpdateCertificationCommand } from '@/src/application/use-cases/commands/certification/UpdateCertificationCommand'
@@ -59,8 +60,8 @@ export function AdminCertificationFormPage(props: Props) {
             }
             toast.show(`Saved "${name}".`, 'success')
             router.push('/admin/certifications')
-        } catch {
-            setError('Failed to save — check the backend is reachable.')
+        } catch (err) {
+            setError(saveErrorMessage(err))
             setSubmitting(false)
         }
     }

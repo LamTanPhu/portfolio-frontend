@@ -1,4 +1,5 @@
 'use client'
+import { saveErrorMessage } from './saveErrorMessage'
 import type { SocialAccountDTO } from '@/src/application/dtos/socialAccount/SocialAccountDTO'
 import { CreateSocialAccountCommand } from '@/src/application/use-cases/commands/social/CreateSocialAccountCommand'
 import { UpdateSocialAccountCommand } from '@/src/application/use-cases/commands/social/UpdateSocialAccountCommand'
@@ -49,8 +50,8 @@ export function AdminSocialFormPage(props: Props) {
             }
             toast.show(`Saved "${name}".`, 'success')
             router.push('/admin/social')
-        } catch {
-            setError('Failed to save — check the backend is reachable.')
+        } catch (err) {
+            setError(saveErrorMessage(err))
             setSubmitting(false)
         }
     }

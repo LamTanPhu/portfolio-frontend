@@ -1,4 +1,5 @@
 'use client'
+import { saveErrorMessage } from './saveErrorMessage'
 import type { JobDTO } from '@/src/application/dtos/job/JobDTO'
 import { CreateJobCommand } from '@/src/application/use-cases/commands/job/CreateJobCommand'
 import { UpdateJobCommand } from '@/src/application/use-cases/commands/job/UpdateJobCommand'
@@ -58,8 +59,8 @@ export function AdminJobFormPage(props: Props) {
             }
             toast.show(`Saved "${role}".`, 'success')
             router.push('/admin/jobs')
-        } catch {
-            setError('Failed to save — check the backend is reachable.')
+        } catch (err) {
+            setError(saveErrorMessage(err))
             setSubmitting(false)
         }
     }
